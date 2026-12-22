@@ -36,7 +36,7 @@ about 19 to 24, at every theme.
 Levels: Starter has no jumps and uses Sit-to-Stand. Frog Jumps start at
 Stronger. Star Jumps are Superhero only. Wall Sit holds 10, 20, or 30
 seconds. Move up with Advance after 6 logged sessions; moving back is always
-allowed.
+allowed. A session is logged when at least half its moves are done.
 
 ## How it runs
 
@@ -72,6 +72,11 @@ browser under `kids-coach-v1`, and an active session under
 `kwc-guided-session-v1` until it ends. Saves from earlier versions load
 with their progress kept. If the browser refuses to save, the page says so
 and the workout still runs.
+
+## iPhone app
+
+`ios/` is a native app that runs the same workout code. See `ios/README.md`.
+Audit notes are in `AUDIT.md`.
 
 ## Files
 
