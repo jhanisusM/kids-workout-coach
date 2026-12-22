@@ -95,3 +95,12 @@ repos, and update both manifests (the command is in the test file header).
 | Single session countdown clock (18:00 / 22:00) | removed | Each move has its own countdown or Done. |
 | Session template from PR #2/#3 (2 warm-up, 3 legs, 2 posture, 1-minute finish, 3 rounds) | removed | Replaced by Ask AI's 4 + 6x2 + 4 plan. |
 | `docs/video-library.js` | removed | Each move carries its own URL from exercises-kids.json. |
+
+## Progress rules and iPhone app
+
+| Feature | Status | Location | Test reference |
+| --- | --- | --- | --- |
+| A session counts only when half its moves are done | done | `app.js` `logFinished` | `store.test.js` |
+| Saved workouts older than 3 hours are dropped | done | `app.js` `dropStaleSession` | `store.test.js` |
+| Next workout prefers moves not used last time | done | `program.js` `pickFromIds`, `lastMoves` | `store.test.js` |
+| Native iPhone app with spoken cues | done | `ios/` | `CoachCoreTests.swift` |
