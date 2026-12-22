@@ -13,6 +13,8 @@
   const SESSION_KEY = 'kwc-guided-session-v1';
   const STORE_VERSION = 5;
   const BACKUP_KEEP = 3;
+  /* A workout left this long is over: the next open starts fresh. */
+  const STALE_SESSION_MS = 3 * 60 * 60 * 1000;
   const SESSIONS_PER_LEVEL = 6;
   const NOTICE_CORRUPT = 'Saved data could not be read, so progress was reset to a fresh start.';
   const NOTICE_PARTIAL = 'Some saved data could not be read and was reset. The rest of your progress was kept.';
@@ -54,7 +56,7 @@
 
   /* ---------- store ---------- */
   function defaultStore() {
-    return { version: STORE_VERSION, level: 1, unlockedLevel: 1, levelSessions: { 1: 0, 2: 0, 3: 0 }, completions: {}, history: [], lastTheme: KP.DEFAULT_THEME };
+    return { version: STORE_VERSION, level: 1, unlockedLevel: 1, levelSessions: { 1: 0, 2: 0, 3: 0 }, completions: {}, history: [], lastTheme: KP.DEFAULT_THEME, lastMoves: [] };
   }
 
   function sanitizeLevel(raw, present) {
@@ -107,6 +109,11 @@
     return { value: out, repaired: repaired };
   }
 
+  /* Move ids of the last logged workout, so the next one can differ. */
+  function sanitizeMoves(raw) {
+    return Array.isArray(raw) ? raw.filter(id => typeof id === 'string').slice(0, 40) : [];
+  }
+
   /* Loads any save from the live app (v3, field names phase /
    * unlockedPhase / phaseSessions), guided v4, or this version (v5).
    * Long-term progress is kept. A missing or unknown last theme becomes
@@ -141,6 +148,7 @@
       completions: completions.value,
       history: history.value,
       lastTheme: lastTheme,
+      lastMoves: sanitizeMoves(raw.lastMoves),
     };
     const changed = JSON.stringify(state) !== JSON.stringify(raw);
     return { state: state, changed: changed, notice: repaired ? NOTICE_PARTIAL : null };
@@ -173,12 +181,14 @@
 
   /* ---------- progress rules ---------- */
   /* Log a finished session. A day counts once toward the level. A session
-   * where every exercise was skipped is not logged. */
-  function logFinished(state, summary, today) {
-    if (!summary || summary.completed < 1) return { logged: false };
+   * with less than half of its exercises done is not logged, so skipping
+   * through cannot earn a star or unlock a level. */
+  function logFinished(state, summary, today, moves) {
+    if (!summary || summary.completed < 1 || summary.completed * 2 < (summary.total || 0)) return { logged: false };
     const day = dayKey(today);
     const already = !!state.completions[day];
     state.completions[day] = true;
+    if (moves) state.lastMoves = sanitizeMoves(moves);
     if (!already) state.levelSessions[state.level] = (state.levelSessions[state.level] || 0) + 1;
     return { logged: true, already: already, day: day };
   }
@@ -203,6 +213,19 @@
     if (n > state.unlockedLevel) return false;
     state.level = n;
     return true;
+  }
+  /* Removes a saved workout that was abandoned hours ago. */
+  function dropStaleSession(storage, now) {
+    try {
+      const saved = JSON.parse(storage.getItem(SESSION_KEY));
+      if (!saved || now - saved.startedAt < STALE_SESSION_MS) return false;
+      storage.removeItem(SESSION_KEY);
+      return true;
+    } catch (e) { return false; }
+  }
+  /* The move ids of a plan's slots, without the round suffix. */
+  function moveIds(slots) {
+    return Array.from(new Set(slots.map(s => s.id.replace(/-r[12]$/, ''))));
   }
   function levelLabel(level) {
     const m = LEVEL_MINUTES[normalizeLevel(level)];
@@ -292,15 +315,17 @@
       $('calProgress').textContent = count === 1 ? '1 day trained this week' : count + ' days trained this week';
     }
 
+    dropStaleSession(storage, Date.now());
     const screens = root.SessionScreens.mount({
       root: $('session'),
       storage: storage,
       storageKey: SESSION_KEY,
       allowNewMix: true,
-      getPlan: () => KP.buildSession({ level: store.level, theme: store.lastTheme }),
+      getPlan: () => KP.buildSession({ level: store.level, theme: store.lastTheme, avoid: store.lastMoves }),
       onStatus: group => { doc.body.setAttribute('data-session', group); },
       onFinish: summary => {
-        const result = logFinished(store, summary, new Date());
+        const slots = screens.engine().getState().slots;
+        const result = logFinished(store, summary, new Date(), moveIds(slots));
         if (result.logged) save();
         renderLevels();
         renderCalendar();
@@ -362,6 +387,10 @@
     renderLevels();
     renderThemes();
     renderCalendar();
+    /* A tab left open past midnight must not keep yesterday as today. */
+    doc.addEventListener('visibilitychange', () => {
+      if (doc.visibilityState === 'visible') renderCalendar();
+    });
     return { store: store, screens: screens };
   }
 
@@ -378,6 +407,11 @@
     loadStoreFromRaw: loadStoreFromRaw,
     backupRaw: backupRaw,
     logFinished: logFinished,
+    dropStaleSession: dropStaleSession,
+    moveIds: moveIds,
+    STALE_SESSION_MS: STALE_SESSION_MS,
+    weekStart: weekStart,
+    dayKey: dayKey,
     advanceDecision: advanceDecision,
     advance: advance,
     chooseLevel: chooseLevel,

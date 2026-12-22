@@ -350,8 +350,8 @@
         { from: ['low-step-up', 'supported-reverse-lunge'] },
         { from: ['wall-sit', 'frog-jumps', 'star-jumps'] },
         { from: ['calf-raises', 'glute-bridge'] },
-        { from: ['bird-dog'] },
-        { from: ['bear-crawl'] },
+        { from: ['bird-dog', 'dead-bug'] },
+        { from: ['bear-crawl', 'crab-walk'] },
       ],
       focusIds: ['sit-to-stand', 'bodyweight-squat', 'low-step-up', 'supported-reverse-lunge', 'wall-sit', 'frog-jumps', 'star-jumps', 'calf-raises', 'glute-bridge'],
       lines: {
@@ -378,6 +378,8 @@
         'bird-dog': line('Tree Reach', 'Reach one arm and the opposite leg long, like a branch, and keep the hips level.'),
         'calf-raises': line('Tip-Toe Over Roots', 'Rise onto your toes to peek over the roots, then lower slowly.'),
         'glute-bridge': line('Bridge the Stream', 'Lift the hips to make a bridge over a tiny stream, then lower slowly.'),
+        'dead-bug': line('Beetle on Its Back', 'Lie on your back like a beetle and lower the opposite arm and leg, slowly.'),
+        'crab-walk': line('River Crab', 'Hips high, chest up, and crab-walk along the river bank.'),
         'slow-march': line('Walk Back to Camp', 'Walk slowly back to camp and let the breathing settle.'),
         'wall-stand': line('Tall Tree Stand', 'Stand tall like a tree, with heels, seat, shoulders, and head lightly on a wall.'),
         'standing-calf-stretch': line('Stretch at the Tree', 'Lean gently toward a tree with the back heel down. No bouncing.'),
@@ -398,13 +400,13 @@
       cooldown: ['slow-march', 'wall-stand', 'wall-angels', 'flamingo-balance'],
       mainSlots: [
         { kind: 'squat' },
-        { from: ['wall-sit'] },
+        { from: ['wall-sit', 'short-plank'] },
         { from: ['bird-dog'] },
         { from: ['superkid'] },
         { from: ['belly-down-yt-lifts', 'standing-y-raises', 'shoulder-blade-squeezes'] },
         { from: ['crab-walk', 'bear-crawl'] },
       ],
-      focusIds: ['wall-sit', 'bird-dog', 'superkid', 'belly-down-yt-lifts', 'standing-y-raises', 'shoulder-blade-squeezes', 'crab-walk', 'bear-crawl', 'wall-stand', 'wall-angels'],
+      focusIds: ['wall-sit', 'short-plank', 'bird-dog', 'superkid', 'belly-down-yt-lifts', 'standing-y-raises', 'shoulder-blade-squeezes', 'crab-walk', 'bear-crawl', 'wall-stand', 'wall-angels'],
       lines: {
         'high-knees': line('Hero March', 'March tall, like a hero on the way to the training hall.'),
         'step-jacks': line('Hero Steps', 'Step out and in with the arms up, chest tall, no jump.'),
@@ -423,6 +425,7 @@
         'shoulder-blade-squeezes': line('Armor Squeeze', 'Squeeze the shoulder blades together, then relax. No shrugging.'),
         'crab-walk': line('Crab Shield', 'Lift the hips, chest to the ceiling, and walk without hanging the head back.'),
         'bear-crawl': line('Strong-Back Crawl', 'Crawl with a flat, strong back and small opposite steps.'),
+        'short-plank': line('Force Field Hold', 'Hold a short, straight plank like a force field. Keep breathing.'),
         'slow-march': line('Cool-Down Patrol', 'Walk slowly and let the hero work settle.'),
         'wall-stand': line('Hero Posture', 'Heels, seat, shoulders, and head touch the wall. Chin level.'),
         'wall-angels': line('Cape Waves', 'Slide the arms up and down the wall, only as far as the back can stay on it.'),
@@ -444,13 +447,13 @@
       mainSlots: [
         { kind: 'squat' },
         { from: ['low-step-up', 'supported-reverse-lunge'] },
-        { from: ['standing-side-leg-lifts'] },
+        { from: ['standing-side-leg-lifts', 'calf-raises'] },
         { from: ['wall-sit'] },
-        { from: ['bird-dog'] },
+        { from: ['bird-dog', 'dead-bug'] },
         { from: ['toe-walks', 'heel-walks', 'backward-walk', 'step-toe-taps'] },
       ],
       /* Flamingo is in the cool-down, so the main block uses other balance work. */
-      focusIds: ['low-step-up', 'supported-reverse-lunge', 'standing-side-leg-lifts', 'wall-sit', 'flamingo-balance', 'heel-to-toe-walk', 'toe-walks', 'heel-walks', 'backward-walk', 'ankle-circles', 'step-toe-taps'],
+      focusIds: ['low-step-up', 'supported-reverse-lunge', 'calf-raises', 'standing-side-leg-lifts', 'wall-sit', 'flamingo-balance', 'heel-to-toe-walk', 'toe-walks', 'heel-walks', 'backward-walk', 'ankle-circles', 'step-toe-taps'],
       lines: {
         'step-jacks': line('Airlock Steps', 'Step out and in slowly, as if moving through an airlock.'),
         'high-knees': line('Cabin March', 'March in place inside the cabin, knees up, chest tall.'),
@@ -471,6 +474,8 @@
         'standing-side-leg-lifts': line('Side Thrusters', 'Hold a wall and lift one leg to the side, then lower slowly.'),
         'wall-sit': line('Steady Orbit Hold', 'Hold a comfortable wall sit and keep breathing in the quiet.'),
         'bird-dog': line('Tether Reach', 'Reach one arm and the opposite leg long, like a safety tether, hips level.'),
+        'calf-raises': line('Lift-Off', 'Rise onto your toes like a slow lift-off, then lower gently.'),
+        'dead-bug': line('Zero-G Bug', 'Lie on your back and lower the opposite arm and leg, floating slowly.'),
         'slow-march': line('Return Walk', 'Walk slowly back to the cabin and let the breathing settle.'),
         'wall-stand': line('Upright in the Cabin', 'Stand tall against the wall, chin level, as the ship steadies.'),
         'wall-angels': line('Signal Arms', 'Slide the arms up and down the wall, slow and controlled.'),
@@ -586,7 +591,7 @@
         shoulder: ['arm-circles'],
         coord: ['hopscotch', 'windmills'],
       },
-      cooldown: ['slow-march', 'wall-stand', 'wall-angels', 'flamingo-balance'],
+      cooldown: ['slow-march', 'wall-stand', 'standing-calf-stretch', 'flamingo-balance'],
       mainSlots: [
         { kind: 'squat' },
         { from: ['low-step-up', 'supported-reverse-lunge'] },
@@ -616,6 +621,7 @@
         'star-jumps': line('Star Jumps', 'Crouch, jump wide with the arms like a star, and land quietly.'),
         'bear-crawl': line('Bear Race', 'Crawl a short bear-walk race with a flat back and small steps.'),
         'crab-walk': line('Crab Race', 'Walk on hands and feet, hips high, in a short crab race.'),
+        'standing-calf-stretch': line('Fence Lean', 'Lean gently on the wall with the back heel down. No bouncing.'),
         'slow-march': line('Walk to the Gate', 'Walk slowly toward the gate and let the breathing settle.'),
         'wall-stand': line('Line-Up Stand', 'Stand tall at the wall as if lining up, chin level.'),
         'wall-angels': line('Quiet Arm Slides', 'Slide the arms slowly on the wall, back and head staying put.'),
@@ -653,20 +659,21 @@
     return base;
   }
 
-  function pickFromIds(ids, level, rand, used, hopCount) {
+  function pickFromIds(ids, level, rand, used, hopCount, avoid) {
     const hops = hopCount || 0;
     const allowed = m => m && offered(m, level) && used.indexOf(m) === -1;
     let pool = ids.map(id => BY_ID.get(id)).filter(m => allowed(m) && (!hopsAt(m, level) || hops === 0));
     if (!pool.length) pool = ids.map(id => BY_ID.get(id)).filter(allowed);
     if (!pool.length) throw new Error('no move available for this slot: ' + ids.join(', '));
-    return pick(pool, rand);
+    const fresh = pool.filter(m => !avoid || avoid.indexOf(m.id) === -1);
+    return pick(fresh.length ? fresh : pool, rand);
   }
 
-  function pickThemedWarmup(theme, level, rand) {
+  function pickThemedWarmup(theme, level, rand, avoid) {
     const chosen = [];
     const hopCount = () => chosen.filter(m => hopsAt(m, level)).length;
     const take = ids => {
-      const m = pickFromIds(ids, level, rand, chosen, hopCount());
+      const m = pickFromIds(ids, level, rand, chosen, hopCount(), avoid);
       chosen.push(m);
       return m;
     };
@@ -677,12 +684,12 @@
     return [pulse, extra, shoulder, coord];
   }
 
-  function pickThemedMain(theme, level, rand, warmup) {
+  function pickThemedMain(theme, level, rand, warmup, avoid) {
     const used = (warmup || []).slice();
     return theme.mainSlots.map(slot => {
       let move;
       if (slot.kind === 'squat') move = squatMove(level);
-      else move = pickFromIds(slot.from, level, rand, used, 0);
+      else move = pickFromIds(slot.from, level, rand, used, 0, avoid);
       used.push(move);
       return move;
     });
@@ -715,9 +722,10 @@
     const theme = themeById(opts.theme);
     const rand = typeof opts.rand === 'function' ? opts.rand : Math.random;
     const mainRest = MAIN_REST_SEC[level];
-    const warmMoves = pickThemedWarmup(theme, level, rand);
+    const avoid = Array.isArray(opts.avoid) ? opts.avoid : [];
+    const warmMoves = pickThemedWarmup(theme, level, rand, avoid);
     const warm = warmMoves.map(m => themedSlot(theme, m, level, { restSec: WARMUP_REST_SEC }));
-    const round = pickThemedMain(theme, level, rand, warmMoves);
+    const round = pickThemedMain(theme, level, rand, warmMoves, avoid);
     const round1 = round.map((m, i) => themedSlot(theme, m, level, {
       id: m.id + '-r1',
       phase: 'main',
