@@ -5,6 +5,7 @@ struct StartView: View {
     @Environment(CoachCore.self) private var core
     let snapshot: Snapshot
     @Binding var voiceOn: Bool
+    @AppStorage(Skin.key) private var skin = Skin.boy
 
     private var story: Story? { snapshot.themes.first { $0.id == snapshot.theme } }
 
@@ -17,6 +18,7 @@ struct StartView: View {
                     Text(notice).font(.footnote).foregroundStyle(Theme.caution)
                 }
                 themes
+                buddies
                 levels
                 Button("Start") { core.act("start") }
                     .buttonStyle(PrimaryButtonStyle())
@@ -62,6 +64,35 @@ struct StartView: View {
                 }
             }
             Text(story?.intro ?? "").font(.footnote).foregroundStyle(Theme.muted)
+        }
+        .card()
+    }
+
+    private var buddies: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Pick your buddy").font(.headline)
+            HStack(spacing: 8) {
+                ForEach(Skin.allCases) { one in
+                    Button { skin = one } label: {
+                        VStack(spacing: 4) {
+                            if let url = DemoView.url(for: "standing-y-raises", skin: one),
+                               let picture = UIImage(contentsOfFile: url.path) {
+                                Image(uiImage: picture.images?.first ?? picture)
+                                    .resizable().aspectRatio(1, contentMode: .fit)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    .accessibilityHidden(true)
+                            }
+                            Text(one.name).font(.caption.bold()).foregroundStyle(Theme.ink)
+                        }
+                        .padding(4)
+                        .frame(maxWidth: .infinity)
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(skin == one ? Theme.accent : .clear, lineWidth: 4))
+                    }
+                    .accessibilityIdentifier("skin-btn-\(one.rawValue)")
+                    .accessibilityAddTraits(skin == one ? .isSelected : [])
+                }
+            }
         }
         .card()
     }

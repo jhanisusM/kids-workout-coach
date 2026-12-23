@@ -1,18 +1,31 @@
 import ImageIO
 import SwiftUI
 
-/// The drawn, looping demo of one move (moves/<id>.gif in the app bundle).
+/// The drawn character that shows the moves. The boy's GIFs sit at the top of
+/// moves/; every other skin has its own folder there.
+enum Skin: String, CaseIterable, Identifiable {
+    case boy, princess, puppy, lizard
+
+    static let key = "kids-skin"
+    var id: String { rawValue }
+    var name: String { rawValue.capitalized }
+    var folder: String { self == .boy ? "moves" : "moves/\(rawValue)" }
+}
+
+/// The drawn, looping demo of one move.
 struct DemoView: View {
     let moveID: String
     let title: String
+    @AppStorage(Skin.key) private var skin = Skin.boy
 
-    static func url(for moveID: String) -> URL? {
-        Bundle.main.url(forResource: moveID, withExtension: "gif", subdirectory: "moves")
+    static func url(for moveID: String, skin: Skin = .boy) -> URL? {
+        Bundle.main.url(forResource: moveID, withExtension: "gif", subdirectory: skin.folder)
     }
 
     var body: some View {
-        if let url = Self.url(for: moveID) {
+        if let url = Self.url(for: moveID, skin: skin) {
             AnimatedGIF(url: url)
+                .id(url)
                 .aspectRatio(1, contentMode: .fit)
                 .frame(maxWidth: 360)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))

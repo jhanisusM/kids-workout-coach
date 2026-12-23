@@ -1,5 +1,6 @@
 // Draws one looping storybook GIF per move.
 //   swift scripts/draw-moves.swift docs/moves [sheetDir] [id ...]
+// SKINS=puppy,lizard limits the skins (boy, princess, puppy, lizard).
 // sheetDir also gets contact sheets (each move's key poses) for checking.
 import Foundation
 import ImageIO
@@ -13,8 +14,6 @@ let space = CGColorSpace(name: CGColorSpace.sRGB)!
 func rgb(_ h: Int, _ a: CGFloat = 1) -> CGColor {
     CGColor(srgbRed: CGFloat((h >> 16) & 255) / 255, green: CGFloat((h >> 8) & 255) / 255, blue: CGFloat(h & 255) / 255, alpha: a)
 }
-let skin = rgb(0xE0A878), skinFar = rgb(0xC48E62), shirt = rgb(0xF6937E), shirtFar = rgb(0xDB7B6A)
-let shorts = rgb(0x7C9BD9), shortsFar = rgb(0x6582BD), shoe = rgb(0xF7C85C), shoeFar = rgb(0xD9AC48)
 let hair = rgb(0x6B4430), eye = rgb(0x3A2A33), cream = rgb(0xFFF7E8), wood = rgb(0xB98A5E), woodDark = rgb(0x9A6F48)
 
 // MARK: - geometry. Angles are clockwise from straight up: 90 = forward (right), 180 = down.
@@ -90,7 +89,7 @@ struct Joints {
 func joints(_ p: Pose) -> Joints {
     let chest = at(p.hip, 68, p.torso)
     let shoulder = at(p.hip, 62, p.torso)
-    let farOff = p.front ? P2(0, 0) : P2(14, 6)
+    let farOff = p.front ? P2(0, 0) : P2(10, 5)
     let hipN = p.front ? at(p.hip, 15, p.torso + 90) : p.hip
     let hipF = p.front ? at(p.hip, 15, p.torso - 90) : add(p.hip, farOff)
     let shN = p.front ? at(shoulder, 25, p.torso + 90) : shoulder
@@ -138,6 +137,26 @@ func blend(_ a: Pose, _ b: Pose, _ t: CGFloat) -> Pose {
     return p
 }
 
+// MARK: - skins
+
+enum Kind: String, CaseIterable { case boy, princess, puppy, lizard }
+struct Skin {
+    let kind: Kind
+    let skin, skinFar, top, topFar, bottom, bottomFar, shoe, shoeFar, line: CGColor
+}
+let skins: [Skin] = [
+    Skin(kind: .boy, skin: rgb(0xE0A878), skinFar: rgb(0xC48E62), top: rgb(0xF6937E), topFar: rgb(0xDB7B6A),
+         bottom: rgb(0x5F82C9), bottomFar: rgb(0x4C6AAB), shoe: rgb(0xF7C85C), shoeFar: rgb(0xD9AC48), line: rgb(0x6B3F35, 0.75)),
+    Skin(kind: .princess, skin: rgb(0xEDBB93), skinFar: rgb(0xD29F79), top: rgb(0xE879B0), topFar: rgb(0xC9619A),
+         bottom: rgb(0xF4A3CB), bottomFar: rgb(0xD588B0), shoe: rgb(0xB07BD6), shoeFar: rgb(0x935FB9), line: rgb(0x7A3656, 0.75)),
+    Skin(kind: .puppy, skin: rgb(0xE3A857), skinFar: rgb(0xC58C41), top: rgb(0xE3A857), topFar: rgb(0xC58C41),
+         bottom: rgb(0xE3A857), bottomFar: rgb(0xC58C41), shoe: rgb(0xFFF0D2), shoeFar: rgb(0xE6D3AE), line: rgb(0x6E4423, 0.8)),
+    Skin(kind: .lizard, skin: rgb(0x78C45A), skinFar: rgb(0x5FA644), top: rgb(0x78C45A), topFar: rgb(0x5FA644),
+         bottom: rgb(0x78C45A), bottomFar: rgb(0x5FA644), shoe: rgb(0x8FD36C), shoeFar: rgb(0x73B755), line: rgb(0x2F5E2A, 0.85)),
+]
+var look = skins[0]
+let belly = rgb(0xF4E79A), cream2 = rgb(0xFFF0D2), earBrown = rgb(0x9A5F30), gold = rgb(0xF9C846), locks = rgb(0x8A4B2C)
+
 // MARK: - drawing
 
 func dot(_ c: CGContext, _ p: P, _ r: CGFloat, _ col: CGColor) {
@@ -152,12 +171,38 @@ func box(_ c: CGContext, _ r: CGRect, _ radius: CGFloat, _ col: CGColor) {
 }
 func soft(_ c: CGContext, _ draw: () -> Void) {
     c.saveGState()
-    c.setShadow(offset: CGSize(width: -1.5, height: -2), blur: 7, color: rgb(0x40263F, 0.28))
+    c.setShadow(offset: CGSize(width: -1.5, height: -2), blur: 7, color: rgb(0x40263F, 0.22))
     c.beginTransparencyLayer(auxiliaryInfo: nil); draw(); c.endTransparencyLayer()
     c.restoreGState()
 }
 func taper(_ c: CGContext, _ a: P, _ b: P, _ ra: CGFloat, _ rb: CGFloat, _ col: CGColor) {
-    for i in 0...50 { let k = CGFloat(i) / 50; dot(c, mix(a, b, k), ra + (rb - ra) * k, col) }
+    for i in 0...60 { let k = CGFloat(i) / 60; dot(c, mix(a, b, k), ra + (rb - ra) * k, col) }
+}
+typealias Seg = (P, P, CGFloat, CGFloat)
+// One body part: every outline first, then every fill, so joints have no seams.
+func part(_ c: CGContext, _ segs: [Seg], _ col: CGColor) {
+    soft(c) {
+        for (a, b, ra, rb) in segs { taper(c, a, b, ra + 2.5, rb + 2.5, look.line.copy(alpha: 1)!) }
+        for (a, b, ra, rb) in segs { taper(c, a, b, ra, rb, col) }
+    }
+}
+func poly(_ c: CGContext, _ pts: [P], _ col: CGColor, outline: Bool = true) {
+    c.beginPath(); c.addLines(between: pts); c.closePath()
+    c.setFillColor(col)
+    if outline { c.setStrokeColor(look.line); c.setLineWidth(5); c.setLineJoin(.round); c.drawPath(using: .fillStroke) }
+    else { c.fillPath() }
+}
+func hull(_ circles: [(P, CGFloat)]) -> [P] {
+    var pts: [P] = []
+    for (o, r) in circles { for i in 0..<24 { pts.append(at(o, r, CGFloat(i) * 15)) } }
+    pts.sort { $0.x != $1.x ? $0.x < $1.x : $0.y < $1.y }
+    func cross(_ o: P, _ a: P, _ b: P) -> CGFloat { (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x) }
+    func half(_ list: [P]) -> [P] {
+        var h: [P] = []
+        for q in list { while h.count > 1 && cross(h[h.count - 2], h[h.count - 1], q) <= 0 { h.removeLast() }; h.append(q) }
+        return Array(h.dropLast())
+    }
+    return half(pts) + half(pts.reversed())
 }
 
 enum Prop { case backWall, wall(CGFloat), chair(CGFloat), step(CGFloat), line }
@@ -207,71 +252,164 @@ func draw(_ c: CGContext, _ prop: Prop) {
 
 func shoeShape(_ c: CGContext, _ a: P, _ deg: CGFloat, _ col: CGColor, _ front: Bool) {
     c.saveGState(); c.translateBy(x: a.x, y: a.y)
+    let bare = look.kind == .puppy || look.kind == .lizard
     if front {
-        taper(c, P2(-3, -7), P2(3, -7), 16, 16, col); oval(c, 0, -19, 20, 4.5, cream)
+        part(c, [(P2(-4, -8), P2(4, -8), 14, 14)], col)
+        if bare { for x in [-7.0, 7.0] { taper(c, P2(x, -20), P2(x, -13), 1.5, 1.5, look.line) } }
+        else { oval(c, 0, -19, 17, 4, cream) }
     } else {
         c.rotate(by: -(deg - 90) * .pi / 180)
-        taper(c, P2(-4, -6), P2(24, -8), 16, 13, col); oval(c, 10, -18, 27, 4.5, cream)
+        part(c, [(P2(-3, -7), P2(22, -9), 14, 11)], col)
+        if bare { for x in [22.0, 29.0] { taper(c, P2(x, -17), P2(x, -10), 1.5, 1.5, look.line) } }
+        else { taper(c, P2(-10, -18), P2(28, -18), 3.5, 3.5, cream) }
     }
     c.restoreGState()
 }
 func drawLeg(_ c: CGContext, _ hip: P, _ knee: P, _ ankle: P, _ toes: CGFloat, _ far: Bool, _ front: Bool) {
-    soft(c) {
-        let s = far ? skinFar : skin
-        taper(c, hip, knee, 17, 14, s); taper(c, knee, ankle, 14, 11, s)
-        taper(c, mix(ankle, knee, 0.22), ankle, 12, 12, cream)
-        shoeShape(c, ankle, toes, far ? shoeFar : shoe, front)
-    }
+    let s = far ? look.skinFar : look.skin
+    part(c, [(hip, knee, 15.5, 12.5), (knee, ankle, 12.5, 9.5)], s)
+    if look.kind == .boy || look.kind == .princess { part(c, [(mix(ankle, knee, 0.2), ankle, 10.5, 10.5)], cream) }
+    shoeShape(c, ankle, toes, far ? look.shoeFar : look.shoe, front)
 }
-func shortLeg(_ c: CGContext, _ hip: P, _ knee: P, _ col: CGColor) { taper(c, hip, mix(hip, knee, 0.55), 23, 19, col) }
+func shortSeg(_ hip: P, _ knee: P) -> Seg { (hip, mix(hip, knee, 0.5), 20, 16.5) }
 func drawArm(_ c: CGContext, _ sh: P, _ elbow: P, _ hnd: P, _ far: Bool) {
-    soft(c) {
-        let s = far ? skinFar : skin
-        taper(c, sh, elbow, 12, 10, s); taper(c, elbow, hnd, 10, 9, s)
-        dot(c, hnd, 12, s)
-        taper(c, sh, mix(sh, elbow, 0.7), 16, 13, far ? shirtFar : shirt)
+    let s = far ? look.skinFar : look.skin
+    part(c, [(sh, elbow, 11.5, 9.5), (elbow, hnd, 9.5, 8), (hnd, hnd, 11.5, 11.5)], s)
+    if look.kind == .boy { part(c, [(sh, mix(sh, elbow, 0.6), 13.5, 12)], far ? look.topFar : look.top) }
+    if look.kind == .princess { part(c, [(sh, mix(sh, elbow, 0.22), 16, 15)], far ? look.topFar : look.top) }
+}
+
+func drawTail(_ c: CGContext, _ p: Pose) {
+    guard look.kind == .puppy || look.kind == .lizard else { return }
+    let lizard = look.kind == .lizard
+    let root = at(p.hip, 14, p.torso)
+    let pts: [P]
+    if p.front { pts = lizard ? [root, P2(root.x + 46, root.y - 40), P2(root.x + 80, root.y - 34)] : [root, P2(root.x + 36, root.y + 6), P2(root.x + 48, root.y + 36)] }
+    else {
+        let back: CGFloat = p.torso < 180 ? 255 : 115
+        let mid = at(root, lizard ? 52 : 36, back), tip = at(mid, lizard ? 46 : 26, back + (lizard ? -25 : 55))
+        pts = [root, P2(mid.x, max(mid.y, floorY + 8)), P2(tip.x, max(tip.y, floorY + 6))]
     }
+    part(c, [(pts[0], pts[1], lizard ? 18 : 11, lizard ? 11 : 9), (pts[1], pts[2], lizard ? 11 : 9, lizard ? 3 : 7)], look.skin)
 }
 
 func drawHead(_ c: CGContext, _ h: P, _ tilt: CGFloat, _ front: Bool, _ blink: Bool) {
+    let k = look.kind
     c.saveGState()
-    c.translateBy(x: h.x, y: h.y); c.rotate(by: -tilt * .pi / 180); c.scaleBy(x: 0.84, y: 0.84)
+    c.translateBy(x: h.x, y: h.y); c.rotate(by: -tilt * .pi / 180); c.scaleBy(x: 0.78, y: 0.78)
+    func ball(_ x: CGFloat, _ y: CGFloat, _ rx: CGFloat, _ ry: CGFloat, _ col: CGColor) {
+        oval(c, x, y, rx + 3, ry + 3, look.line.copy(alpha: 1)!); oval(c, x, y, rx, ry, col)
+    }
     func eyeAt(_ e: P, _ w: CGFloat) {
         if blink {
             c.setStrokeColor(eye); c.setLineWidth(4); c.setLineCap(.round)
             c.beginPath(); c.move(to: P2(e.x - w, e.y)); c.addQuadCurve(to: P2(e.x + w, e.y), control: P2(e.x, e.y - 9)); c.strokePath()
         } else {
-            oval(c, e.x, e.y, w, 14, eye)
-            dot(c, P2(e.x + 3, e.y + 5), 4.5, rgb(0xFFFFFF)); dot(c, P2(e.x - 3, e.y - 5), 2.2, rgb(0xFFFFFF))
+            oval(c, e.x, e.y, w, 13, eye)
+            dot(c, P2(e.x + 3, e.y + 5), 4, rgb(0xFFFFFF)); dot(c, P2(e.x - 3, e.y - 5), 2, rgb(0xFFFFFF))
         }
     }
-    func smile(_ x: CGFloat, _ y: CGFloat) {
+    func smile(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat = 13) {
         c.setFillColor(rgb(0x8E3B46))
-        c.beginPath(); c.move(to: P2(x - 13, y)); c.addQuadCurve(to: P2(x + 13, y), control: P2(x, y - 23)); c.closePath(); c.fillPath()
+        c.beginPath(); c.move(to: P2(x - w, y)); c.addQuadCurve(to: P2(x + w, y), control: P2(x, y - w * 1.7)); c.closePath(); c.fillPath()
     }
-    if front {
-        soft(c) {
-            oval(c, 0, 8, 68, 65, hair)
-            dot(c, P2(-60, -8), 13, skin); dot(c, P2(60, -8), 13, skin)
-            oval(c, 0, -5, 60, 56, skin)
+    func blush(_ x: CGFloat) { oval(c, x, -21, 10, 7, rgb(0xF08C80, 0.55)) }
+    func crown(_ x: CGFloat) {
+        poly(c, [P2(x - 28, 50), P2(x - 32, 84), P2(x - 14, 68), P2(x, 92), P2(x + 14, 68), P2(x + 32, 84), P2(x + 28, 50)], gold)
+        dot(c, P2(x, 61), 6, rgb(0xE8508F))
+    }
+    func floppy(_ x: CGFloat, _ top: CGFloat, _ lean: CGFloat) {
+        part(c, [(P2(x, top), P2(x + lean, top - 56), 14, 20)], earBrown)
+    }
+    soft(c) {
+        switch (k, front) {
+        case (.boy, true):
+            ball(0, 8, 66, 63, hair); ball(-58, -8, 12, 12, look.skin); ball(58, -8, 12, 12, look.skin); ball(0, -5, 58, 55, look.skin)
+            for (dx, dy, r) in [(-42.0, 33.0, 22.0), (-18.0, 49.0, 24.0), (12.0, 52.0, 23.0), (38.0, 38.0, 22.0)] { dot(c, P2(dx, dy), r, hair) }
+            eyeAt(P2(-22, -1), 10); eyeAt(P2(22, -1), 10); blush(-39); blush(39); oval(c, 0, -13, 5, 3.5, look.skinFar); smile(0, -27)
+        case (.boy, false):
+            // true profile, facing +x: nose leads, hair covers the back
+            ball(52, -10, 13, 11, look.skin); ball(2, -4, 55, 55, look.skin)
+            c.saveGState(); c.addEllipse(in: CGRect(x: -68, y: -58, width: 136, height: 130)); c.clip()
+            poly(c, [P2(-80, -40), P2(-80, 90), P2(70, 90), P2(62, 30), P2(28, 30), P2(4, 14), P2(-14, -34)], hair, outline: false)
+            c.restoreGState()
+            for (dx, dy, r) in [(-44.0, 26.0, 20.0), (-22.0, 45.0, 22.0), (8.0, 50.0, 21.0), (34.0, 40.0, 17.0), (-50.0, -4.0, 17.0)] { dot(c, P2(dx, dy), r, hair) }
+            ball(-12, -10, 11, 13, look.skin); oval(c, -12, -10, 5, 7, look.skinFar)
+            eyeAt(P2(33, 0), 9); blush(30); smile(43, -25, 10)
+        case (.princess, true):
+            ball(0, -6, 70, 72, locks); ball(0, -5, 56, 54, look.skin)
+            for (dx, dy, r) in [(-36.0, 36.0, 22.0), (-10.0, 46.0, 24.0), (22.0, 44.0, 22.0)] { dot(c, P2(dx, dy), r, locks) }
+            eyeAt(P2(-22, -3), 10); eyeAt(P2(22, -3), 10); blush(-38); blush(38); oval(c, 0, -15, 4, 3, look.skinFar); smile(0, -28)
+            for x in [-31.0, 31.0] { taper(c, P2(x, 9), P2(x + (x < 0 ? -8 : 8), 14), 2, 1.5, eye) }
+            crown(0)
+        case (.princess, false):
+            part(c, [(P2(-22, 6), P2(-42, -66), 44, 24)], locks)
+            ball(50, -10, 10, 9, look.skin); ball(2, -4, 55, 55, look.skin)
+            c.saveGState(); c.addEllipse(in: CGRect(x: -68, y: -58, width: 136, height: 132)); c.clip()
+            poly(c, [P2(-80, -70), P2(-80, 90), P2(70, 90), P2(62, 30), P2(24, 34), P2(-4, 14), P2(-16, -60)], locks, outline: false)
+            c.restoreGState()
+            eyeAt(P2(33, -2), 9); taper(c, P2(40, 10), P2(50, 15), 2, 1.5, eye); blush(30); smile(43, -26, 10)
+            crown(2)
+        case (.puppy, true):
+            ball(0, -2, 58, 56, look.skin); ball(0, -24, 34, 25, cream2)
+            eyeAt(P2(-22, 8), 10); eyeAt(P2(22, 8), 10)
+            oval(c, 0, -14, 13, 9, eye); dot(c, P2(4, -11), 3, rgb(0xFFFFFF))
+            oval(c, 0, -40, 9, 9, rgb(0xF2788C)); smile(0, -27)
+            floppy(-52, 34, -12); floppy(52, 34, 12)
+        case (.puppy, false):
+            ball(46, -18, 30, 23, cream2); ball(0, -2, 55, 54, look.skin); ball(46, -20, 29, 21, cream2)
+            eyeAt(P2(26, 10), 9)
+            oval(c, 73, -10, 12, 10, eye); dot(c, P2(76, -7), 3, rgb(0xFFFFFF))
+            oval(c, 48, -40, 9, 8, rgb(0xF2788C)); smile(52, -28, 11)
+            floppy(-12, 32, -10)
+        case (.lizard, true):
+            for x in [-36.0, 36.0] { ball(x, 40, 24, 24, look.skin) }
+            ball(0, -6, 66, 48, look.skin)
+            oval(c, 0, -30, 46, 20, belly)
+            for x in [-36.0, 36.0] { dot(c, P2(x, 42), 17, rgb(0xFFFFFF)); eyeAt(P2(x, 41), 9) }
+            dot(c, P2(-9, 2), 3.5, look.line); dot(c, P2(9, 2), 3.5, look.line); smile(0, -20, 24)
+        case (.lizard, false):
+            for (x, y, a) in [(-30.0, 44.0, -40.0), (-52.0, 20.0, -70.0), (-58.0, -10.0, -95.0)] {
+                poly(c, [at(P2(x, y), 14, CGFloat(a) - 90), at(P2(x, y), 28, CGFloat(a)), at(P2(x, y), 14, CGFloat(a) + 90)], rgb(0xF29B4B))
+            }
+            ball(34, -16, 46, 30, look.skin); ball(-4, 0, 52, 50, look.skin)
+            oval(c, 30, -30, 42, 14, belly)
+            ball(14, 36, 23, 23, look.skin); dot(c, P2(18, 37), 16, rgb(0xFFFFFF)); eyeAt(P2(23, 37), 8)
+            dot(c, P2(68, -6), 3.5, look.line)
+            c.setStrokeColor(look.line); c.setLineWidth(4); c.setLineCap(.round)
+            c.beginPath(); c.move(to: P2(26, -20)); c.addQuadCurve(to: P2(74, -18), control: P2(52, -34)); c.strokePath()
         }
-        soft(c) {
-            for (dx, dy, r) in [(-44.0, 33.0, 23.0), (-20.0, 50.0, 26.0), (10.0, 54.0, 25.0), (38.0, 40.0, 24.0)] { dot(c, P2(dx, dy), r, hair) }
-        }
-        eyeAt(P2(-23, -1), 11); eyeAt(P2(23, -1), 11)
-        oval(c, -40, -22, 11, 8, rgb(0xF08C80, 0.55)); oval(c, 40, -22, 11, 8, rgb(0xF08C80, 0.55))
-        oval(c, 0, -13, 5, 3.5, skinFar); smile(0, -27)
-    } else {
-        soft(c) { oval(c, -8, 8, 68, 65, hair); oval(c, 3, -5, 60, 56, skin) }
-        soft(c) {
-            for (dx, dy, r) in [(-44.0, 30.0, 24.0), (-20.0, 50.0, 27.0), (12.0, 54.0, 25.0), (38.0, 44.0, 18.0), (-55.0, 4.0, 19.0)] { dot(c, P2(dx, dy), r, hair) }
-        }
-        dot(c, P2(-36, -10), 13, skin); dot(c, P2(-36, -10), 6, skinFar)
-        eyeAt(P2(3, -1), 11); eyeAt(P2(39, -1), 10)
-        oval(c, -9, -22, 12, 8, rgb(0xF08C80, 0.55)); oval(c, 49, -21, 9, 7, rgb(0xF08C80, 0.55))
-        oval(c, 24, -14, 5, 3.5, skinFar); smile(23, -26)
     }
     c.restoreGState()
+}
+
+func drawTorso(_ c: CGContext, _ p: Pose, _ j: Joints) {
+    let waist = at(p.hip, 12, p.torso), high = at(p.hip, p.front ? 56 : 60, p.torso)
+    var body: [Seg] = [(waist, high, p.front ? 26 : 21, p.front ? 27 : 22)]
+    if look.kind == .puppy || look.kind == .lizard {
+        body += p.front ? [(j.hipF, j.hipN, 17, 17), (waist, p.hip, 25, 22)] : [(waist, p.hip, 21, 20)]
+    }
+    part(c, body, look.top)
+    // belly patch, on the side the body faces
+    if look.kind == .puppy || look.kind == .lizard {
+        let off = p.front ? P2(0, 0) : at(P2(0, 0), 7, p.torso + 90)
+        taper(c, add(at(p.hip, 16, p.torso), off), add(at(p.hip, 48, p.torso), off), p.front ? 17 : 13, p.front ? 16 : 12, look.kind == .lizard ? belly : cream2)
+    }
+}
+func drawBottom(_ c: CGContext, _ p: Pose, _ j: Joints) {
+    if look.kind == .princess {
+        let a = mix(j.hipN, j.kneeN, 0.66), b = mix(j.hipF, j.kneeF, 0.66)
+        let pts = hull([(at(p.hip, 24, p.torso), p.front ? 22 : 19), (a, 22), (b, 22)])
+        soft(c) { poly(c, pts, look.bottom) }
+        let w = at(p.hip, 26, p.torso)
+        taper(c, at(w, p.front ? 23 : 19, p.torso - 90), at(w, p.front ? 23 : 19, p.torso + 90), 4, 4, gold)
+    } else if look.kind == .boy {
+        let waist = at(p.hip, 16, p.torso)
+        part(c, p.front ? [shortSeg(j.hipF, j.kneeF), shortSeg(j.hipN, j.kneeN), (j.hipF, j.hipN, 18, 18), (waist, p.hip, 25, 22)]
+                        : [shortSeg(j.hipN, j.kneeN), (waist, p.hip, 21, 21)], look.bottom)
+        let w = at(p.hip, 24, p.torso)
+        taper(c, at(w, p.front ? 23 : 19, p.torso - 90), at(w, p.front ? 23 : 19, p.torso + 90), 3, 3, cream)
+    }
 }
 
 func drawKid(_ c: CGContext, _ p: Pose, blink: Bool) {
@@ -294,29 +432,34 @@ func drawKid(_ c: CGContext, _ p: Pose, blink: Bool) {
         else { c.addQuadCurve(to: j.handN, control: ctrl) }
         c.strokePath()
     }
+    func neck() { part(c, [(at(p.hip, 56, p.torso), mix(j.chest, j.head, 0.55), 10, 10)], look.skin) }
+    func collar() {
+        guard look.kind == .puppy else { return }
+        let n = at(p.hip, 66, p.torso)
+        taper(c, at(n, 16, p.torso - 90), at(n, 16, p.torso + 90), 5, 5, rgb(0xE5533D))
+    }
     rope(front: false)
+    drawTail(c, p)
     if p.front {
         drawLeg(c, j.hipF, j.kneeF, j.ankleF, p.footF, false, true)
         drawLeg(c, j.hipN, j.kneeN, j.ankleN, p.footN, false, true)
-        soft(c) { taper(c, at(p.hip, 16, p.torso), at(p.hip, 62, p.torso), 29, 30, shirt) }
-        soft(c) {
-            shortLeg(c, j.hipF, j.kneeF, shorts); shortLeg(c, j.hipN, j.kneeN, shorts)
-            taper(c, j.hipF, j.hipN, 24, 24, shorts)
-        }
+        neck()
+        drawTorso(c, p, j)
+        drawBottom(c, p, j)
         drawHead(c, j.head, p.head, true, blink)
+        collar()
         drawArm(c, j.shF, j.elbowF, j.handF, false)
         drawArm(c, j.shN, j.elbowN, j.handN, false)
     } else {
         drawArm(c, j.shF, j.elbowF, j.handF, true)
         drawLeg(c, j.hipF, j.kneeF, j.ankleF, p.footF, true, false)
-        soft(c) { shortLeg(c, j.hipF, j.kneeF, shortsFar) }
+        if look.kind == .boy { part(c, [shortSeg(j.hipF, j.kneeF)], look.bottomFar) }
         drawLeg(c, j.hipN, j.kneeN, j.ankleN, p.footN, false, false)
-        soft(c) { taper(c, at(p.hip, 16, p.torso), at(p.hip, 66, p.torso), 28, 26, shirt) }
-        soft(c) {
-            shortLeg(c, j.hipN, j.kneeN, shorts)
-            taper(c, p.hip, at(p.hip, 9, p.torso), 25, 27, shorts)
-        }
+        neck()
+        drawTorso(c, p, j)
+        drawBottom(c, p, j)
         drawHead(c, j.head, p.head, false, blink)
+        collar()
         drawArm(c, j.shN, j.elbowN, j.handN, false)
     }
     rope(front: true)
@@ -344,9 +487,9 @@ func squatPose(_ depth: CGFloat, armsOut: Bool = true) -> Pose {
 // hands and knees
 func table(_ edit: (inout Pose) -> Void = { _ in }) -> Pose {
     pose { p in
-        p.hip = P2(188, 164); p.torso = 84; p.head = 62
+        p.hip = P2(188, 170); p.torso = 84; p.head = 42
         p.legN = leg(178, 268); p.legF = leg(178, 268); p.footN = 250; p.footF = 250
-        p.armN = hand(262, handY, -1); p.armF = hand(262, handY, -1)
+        p.armN = hand(262, handY); p.armF = hand(262, handY)
         edit(&p)
     }
 }
@@ -362,7 +505,7 @@ func prone(_ edit: (inout Pose) -> Void = { _ in }) -> Pose {
 // lying on the back, head to the left
 func supine(_ edit: (inout Pose) -> Void = { _ in }) -> Pose {
     pose { p in
-        p.hip = P2(268, 108); p.torso = 270; p.head = -52
+        p.hip = P2(268, 108); p.torso = 270; p.head = -80
         p.legN = foot(336); p.legF = foot(336)
         p.armN = arm(96, 92); p.armF = arm(96, 92)
         edit(&p)
@@ -558,9 +701,9 @@ let starDown: Pose = { var p = starCrouch; p.legN = .ik(P2(272, ankleY), -1); p.
 m("star-jumps", [starDown, star, starDown, front], go: 6, hold: 3)
 func bear(_ nearFwd: Bool) -> Pose {
     pose { p in
-        p.hip = P2(184, 168); p.torso = 86; p.head = 64
+        p.hip = P2(184, 168); p.torso = 86; p.head = 44
         p.legN = .ik(P2(nearFwd ? 148 : 190, ankleY), -1); p.legF = .ik(P2(nearFwd ? 190 : 148, ankleY), -1)
-        p.armN = hand(nearFwd ? 242 : 286, handY, -1); p.armF = hand(nearFwd ? 286 : 242, handY, -1)
+        p.armN = hand(nearFwd ? 242 : 286, handY); p.armF = hand(nearFwd ? 286 : 242, handY)
         p.footN = 120; p.footF = 120
     }
 }
@@ -569,7 +712,7 @@ func crab(_ nearFwd: Bool) -> Pose {
     pose { p in
         p.hip = P2(228, 174); p.torso = 278; p.head = -6
         p.legN = foot(nearFwd ? 322 : 292); p.legF = foot(nearFwd ? 292 : 322)
-        p.armN = hand(nearFwd ? 160 : 184, handY, -1); p.armF = hand(nearFwd ? 184 : 160, handY, -1)
+        p.armN = hand(nearFwd ? 160 : 184, handY); p.armF = hand(nearFwd ? 184 : 160, handY)
     }
 }
 m("crab-walk", [crab(true), crab(false)], go: 8, hold: 1)
@@ -589,7 +732,7 @@ let angelLow = facing { p in p.armN = arm(112, 6); p.armF = arm(-112, -6) }
 let angelHigh = facing { p in p.armN = arm(52, 18); p.armF = arm(-52, -18) }
 m("wall-angels", [angelLow, angelHigh], go: 14, hold: 4, props: [.backWall])
 m("calf-raises", [pose(), pose { p in p.hip = P2(232, 252); p.legN = foot(232, 120); p.legF = foot(232, 120); p.footN = 142; p.footF = 142 }], go: 9, hold: 6)
-m("glute-bridge", [supine(), supine { p in p.hip = P2(262, 158); p.torso = 250; p.head = -62 }], go: 11, hold: 7)
+m("glute-bridge", [supine(), supine { p in p.hip = P2(262, 158); p.torso = 250; p.head = -84 }], go: 11, hold: 7)
 m("standing-side-leg-lifts", [facing { p in p.legN = leg(179); p.armF = hand(150, 232, -1); p.armN = arm(155, 195) },
                               facing { p in p.legN = leg(136); p.armF = hand(150, 232, -1); p.armN = arm(155, 195) }], go: 11, hold: 5, props: [.wall(128)])
 let bugUp = supine { p in p.reach = 1.3; p.hip = P2(252, 108); p.legN = leg(0, 90); p.legF = leg(0, 90); p.armN = arm(0); p.armF = arm(0); p.footN = 30; p.footF = 30 }
@@ -609,8 +752,8 @@ let goodUp = pose { p in p.legN = foot(232); p.legF = foot(232); p.armN = arm(20
 let goodDown = pose { p in p.hip = P2(196, 222); p.torso = 84; p.head = 60; p.legN = foot(232); p.legF = foot(232); p.armN = arm(285, 160); p.armF = p.armN }
 m("bodyweight-good-morning", [goodUp, goodDown], go: 14, hold: 5)
 m("short-plank", [plank(), plank { p in p.hip = P2(216, 144) }], go: 10, hold: 6)
-let tapN = table { p in p.armN = hand(252, 158, -1) }
-let tapF = table { p in p.armF = hand(252, 158, -1) }
+let tapN = table { p in p.armN = hand(252, 158) }
+let tapF = table { p in p.armF = hand(252, 158) }
 m("tabletop-shoulder-taps", [table(), tapN, table(), tapF], go: 7, hold: 3)
 m("hip-hinge", [squatPose(0, armsOut: false), pose { p in p.hip = P2(178, 214); p.torso = 76; p.head = 52; p.legN = foot(232); p.legF = foot(232); p.armN = arm(172); p.armF = arm(172) }], go: 14, hold: 5)
 
@@ -677,19 +820,28 @@ let args = Array(CommandLine.arguments.dropFirst())
 let outDir = URL(fileURLWithPath: args[0])
 try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
 let only = Set(args.dropFirst(2))
+let wanted = Set((ProcessInfo.processInfo.environment["SKINS"] ?? "").split(separator: ",").map(String.init))
 let picked = moves.filter { only.isEmpty || only.contains($0.id) }
 
+for one in skins where wanted.isEmpty || wanted.contains(one.kind.rawValue) {
+look = one
+// the boy is the default and sits at the top level
+let dir = one.kind == .boy ? outDir : outDir.appendingPathComponent(one.kind.rawValue)
+try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 for mv in picked {
     var list = frames(mv)
     if mv.id == "invisible-jump-rope" { // keep the rope turning one way across the loop seam
         for i in list.indices where i >= (mv.keys.count - 1) * mv.go { list[i].rope = 270 + 90 * CGFloat(i % mv.go) / CGFloat(mv.go) }
     }
     save(list.enumerated().map { render(mv, $0.element, blink: $0.offset % 40 == 1 || $0.offset % 40 == 2, size: outSize) },
-         outDir.appendingPathComponent("\(mv.id).gif"), gif: true)
+         dir.appendingPathComponent("\(mv.id).gif"), gif: true)
+}
 }
 print("drew \(picked.count) of \(moves.count)")
 
 if args.count > 1 {
+  for one in skins where wanted.isEmpty || wanted.contains(one.kind.rawValue) {
+    look = one
     let sheetDir = URL(fileURLWithPath: args[1])
     let tile = 240, cols = 4, perSheet = 8
     for start in stride2(0, picked.count, perSheet) {
@@ -708,7 +860,8 @@ if args.count > 1 {
                 NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName("Helvetica-Bold" as CFString, 16, nil)]))
             c.textPosition = CGPoint(x: 6, y: y + tile - 18); CTLineDraw(text, c)
         }
-        save([c.makeImage()!], sheetDir.appendingPathComponent("moves-\(start / perSheet + 1).png"), gif: false)
+        save([c.makeImage()!], sheetDir.appendingPathComponent("\(one.kind.rawValue)-\(start / perSheet + 1).png"), gif: false)
     }
+  }
 }
 func stride2(_ a: Int, _ b: Int, _ s: Int) -> [Int] { Array(Swift.stride(from: a, to: b, by: s)) }

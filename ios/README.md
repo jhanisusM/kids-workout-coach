@@ -14,4 +14,4 @@ TestFlight: `bash ios/scripts/build-for-transporter.sh TEAM_ID`, then drag
 `ios/build/KidsWorkoutCoach.ipa` into Transporter. Bundle id
 `io.github.jhanisusm.KidsWorkoutCoach`.
 
-Demos are the GIFs in `docs/moves/`, bundled into the app.
+Demos are the GIFs in `docs/moves/` (one folder per extra buddy), bundled into the app.

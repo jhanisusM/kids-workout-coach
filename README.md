@@ -47,6 +47,7 @@ allowed. A session is logged when at least half its moves are done.
   always on screen, with a big main button above the fold on phones.
 - A reload picks up the same move and time. Finishing shows "Workout
   complete" and puts a star on today in the week view.
+- Pick a buddy: boy (default), princess, puppy or lizard.
 - Each move shows a looping cartoon GIF from `docs/moves/` (also during
   rest, for the move up next). Nothing loads from outside the site. Redraw
   with `swift scripts/draw-moves.swift docs/moves` on a Mac.

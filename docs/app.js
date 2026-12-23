@@ -11,6 +11,9 @@
 
   const LS_KEY = 'kids-coach-v1';
   const SESSION_KEY = 'kwc-guided-session-v1';
+  /* Which drawn character shows the moves. Kept apart from progress. */
+  const SKIN_KEY = 'kids-skin';
+  const SKINS = [{ id: 'boy', name: 'Boy' }, { id: 'princess', name: 'Princess' }, { id: 'puppy', name: 'Puppy' }, { id: 'lizard', name: 'Lizard' }];
   const STORE_VERSION = 5;
   const BACKUP_KEEP = 3;
   /* A workout left this long is over: the next open starts fresh. */
@@ -49,6 +52,14 @@
     return proto === Object.prototype || proto === null;
   }
   function hasOwn(raw, key) { return Object.prototype.hasOwnProperty.call(raw, key); }
+  function normalizeSkin(id) {
+    return SKINS.some(s => s.id === id) ? id : SKINS[0].id;
+  }
+  /* The boy's drawings sit at the top of moves/; other skins have a folder. */
+  function demoSrc(skin, moveId) {
+    const id = normalizeSkin(skin);
+    return 'moves/' + (id === 'boy' ? '' : id + '/') + moveId + '.gif';
+  }
   function normalizeLevel(level) {
     const n = Number(level);
     return n === 1 || n === 2 || n === 3 ? n : 1;
@@ -245,6 +256,8 @@
     const loaded = loadStoreFromRaw(raw);
     const store = loaded.state;
     const notices = [];
+    let skin = 'boy';
+    try { skin = normalizeSkin(storage.getItem(SKIN_KEY)); } catch (e) { skin = 'boy'; }
 
     function showNotice(text) {
       if (notices.indexOf(text) === -1) notices.push(text);
@@ -328,7 +341,7 @@
         : engine.mode() === 'rest' ? engine.next() : engine.current();
       /* Writing hidden unchanged would still count as a mutation and loop the observer. */
       if (demoImage.hidden !== !slot) demoImage.hidden = !slot;
-      const src = slot ? 'moves/' + slot.id.replace(/-r\d$/, '') + '.gif' : '';
+      const src = slot ? demoSrc(skin, slot.id.replace(/-r\d$/, '')) : '';
       if (!slot || demoImage.getAttribute('src') === src) return;
       demoImage.setAttribute('src', src);
       demoImage.setAttribute('alt', 'Cartoon demo: ' + slot.name);
@@ -371,6 +384,32 @@
     new root.MutationObserver(showMove).observe($('session'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-status', 'data-mode', 'hidden'] });
     showMove();
 
+    function renderSkins() {
+      const grid = $('skinGrid');
+      if (!grid.childElementCount) {
+        SKINS.forEach(one => {
+          const btn = doc.createElement('button');
+          btn.type = 'button';
+          btn.className = 'skin-btn';
+          btn.setAttribute('data-skin', one.id);
+          btn.setAttribute('data-testid', 'skin-btn-' + one.id);
+          const picture = doc.createElement('img');
+          picture.src = demoSrc(one.id, 'standing-y-raises');
+          picture.alt = '';
+          const name = doc.createElement('strong');
+          name.textContent = one.name;
+          btn.appendChild(picture);
+          btn.appendChild(name);
+          grid.appendChild(btn);
+        });
+      }
+      grid.querySelectorAll('[data-skin]').forEach(btn => {
+        const on = btn.getAttribute('data-skin') === skin;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+
     function renderThemes() {
       const grid = $('themeGrid');
       if (!grid.childElementCount) {
@@ -405,6 +444,13 @@
         renderLevels();
         screens.refreshPlan();
       }
+      const skinBtn = ev.target.closest('[data-skin]');
+      if (skinBtn) {
+        skin = normalizeSkin(skinBtn.getAttribute('data-skin'));
+        try { storage.setItem(SKIN_KEY, skin); } catch (e) { showNotice(NOTICE_SAVE_FAILED); }
+        renderSkins();
+        showMove();
+      }
       const themeBtn = ev.target.closest('[data-theme]');
       if (themeBtn) {
         const next = KP.normalizeTheme(themeBtn.getAttribute('data-theme'));
@@ -425,6 +471,7 @@
 
     renderLevels();
     renderThemes();
+    renderSkins();
     renderCalendar();
     /* A tab left open past midnight must not keep yesterday as today. */
     doc.addEventListener('visibilitychange', () => {
@@ -436,6 +483,10 @@
   const KidsApp = {
     LS_KEY: LS_KEY,
     SESSION_KEY: SESSION_KEY,
+    SKIN_KEY: SKIN_KEY,
+    SKINS: SKINS,
+    normalizeSkin: normalizeSkin,
+    demoSrc: demoSrc,
     STORE_VERSION: STORE_VERSION,
     SESSIONS_PER_LEVEL: SESSIONS_PER_LEVEL,
     LEVEL_MINUTES: LEVEL_MINUTES,

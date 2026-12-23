@@ -49,6 +49,7 @@ repos, and update both manifests (the command is in the test file header).
 | End with confirm | done | engine `requestEnd`, `confirmEnd` | `btn-end` opens `end-confirm`. `btn-end-no` returns to the same screen and time. `btn-end-yes` clears the session and shows the start screen. Nothing is logged. |
 | Finish screen | done | `renderFinish` | "Workout complete" in `finish-title`; `finish-completed` ("Exercises completed: X of Y"), `finish-skipped`, `finish-time`. `btn-finish-done` returns to a fresh start screen. |
 | Reload resumes | done | one state object in localStorage | Reload during any screen: the same screen, move, and remaining time come back (the deadline is stored, so time keeps running while the page is closed unless paused). Cleared on finish and on End. |
+| Pick your buddy | done | `app.js` `renderSkins`, `demoSrc` | `skin-grid` holds `skin-btn-boy` (default), `skin-btn-princess`, `skin-btn-puppy`, `skin-btn-lizard`. The choice is kept in `kids-skin` and changes every move demo. |
 | Drawn move demos | done | `app.js` `showMove` | `move-demo` shows `moves/<id>.gif` for the current move, or Up next on rest, in both rounds. Hidden on start and finish. No video, no iframe. |
 | Save failure notice | done | `onSaveError`, `storage-notice` | When localStorage `setItem` throws, `storage-notice` says the browser could not save; the workout keeps running. |
 | Screen Wake Lock | done | `wantWake` | Held during exercise and rest where supported; fails silently. Re-requested when the tab is shown again. |
