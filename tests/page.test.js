@@ -33,12 +33,22 @@ test('the checklist and the old video library are gone', () => {
 });
 
 test('the page has the hosts the session screens and the level picker need', () => {
-  ['session-root', 'app-notice', 'level-btn-1', 'level-btn-2', 'level-btn-3', 'level-label', 'theme-grid', 'theme-intro', 'btn-advance', 'week-grid', 'disclaimer-footer']
+  ['session-root', 'app-notice', 'level-btn-1', 'level-btn-2', 'level-btn-3', 'level-label', 'theme-grid', 'theme-intro', 'skin-grid', 'btn-advance', 'week-grid', 'disclaimer-footer']
     .forEach(id => assert.match(HTML, new RegExp('data-testid="' + id + '"'), id));
   assert.match(HTML, /<body data-session="idle">/);
 });
 
-test('every move has its drawn demo GIF, and nothing else is left in moves/', () => {
+test('every skin has every move drawn, and nothing else is left in moves/', () => {
   const KP = require(path.join(DOCS, 'program.js'));
-  assert.deepStrictEqual(fs.readdirSync(path.join(DOCS, 'moves')).sort(), KP.MOVES.map(m => m.id + '.gif').sort());
+  const App = require(path.join(DOCS, 'app.js'));
+  const expected = App.SKINS.flatMap(s => KP.MOVES.map(m => App.demoSrc(s.id, m.id))).sort();
+  const found = fs.readdirSync(path.join(DOCS, 'moves'), { recursive: true })
+    .filter(f => f.endsWith('.gif') || f.startsWith('.')).map(f => 'moves/' + f.split(path.sep).join('/')).sort();
+  assert.deepStrictEqual(found, expected);
+});
+
+test('an unknown skin falls back to the boy', () => {
+  const App = require(path.join(DOCS, 'app.js'));
+  assert.strictEqual(App.demoSrc('../x', 'short-plank'), 'moves/short-plank.gif');
+  assert.strictEqual(App.demoSrc('puppy', 'short-plank'), 'moves/puppy/short-plank.gif');
 });

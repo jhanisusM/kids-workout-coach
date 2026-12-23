@@ -17,7 +17,9 @@ final class CoachCoreTests: XCTestCase {
         XCTAssertEqual(s.status, "idle")
         XCTAssertEqual(s.themes.count, 6)
         for slot in s.slots {
-            XCTAssertNotNil(DemoView.url(for: slot.moveID), slot.id)
+            for skin in Skin.allCases {
+                XCTAssertNotNil(DemoView.url(for: slot.moveID, skin: skin), "\(skin) \(slot.id)")
+            }
         }
     }
 
