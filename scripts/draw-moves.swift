@@ -1,6 +1,7 @@
 // Draws one looping storybook GIF per move.
 //   swift scripts/draw-moves.swift docs/moves [sheetDir] [id ...]
 // SKINS=puppy,lizard limits the skins (boy, princess, puppy, lizard).
+//   swift scripts/draw-moves.swift --icon ios/KidsWorkoutCoach/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
 // sheetDir also gets contact sheets (each move's key poses) for checking.
 import Foundation
 import ImageIO
@@ -817,6 +818,23 @@ for i in moves.indices where ["invisible-jump-rope", "arm-circles", "ankle-circl
 }
 
 let args = Array(CommandLine.arguments.dropFirst())
+// --icon <png>: the app icon, the four buddies' faces.
+if args.first == "--icon" {
+    let c = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    // order: top left, top right, bottom left, bottom right
+    let tiles: [(Kind, Int, CGFloat, CGFloat)] = [(.boy, 0x7FCBF5, 0, 512), (.princess, 0xB99AF0, 512, 512),
+                                                  (.puppy, 0xFFD45C, 0, 0), (.lizard, 0xFF9E7A, 512, 0)]
+    for (kind, back, x, y) in tiles {
+        look = skins.first { $0.kind == kind }!
+        c.setFillColor(rgb(back)); c.fill(CGRect(x: x, y: y, width: 512, height: 512))
+        c.saveGState(); c.translateBy(x: x + 256, y: y + (kind == .princess ? 228 : 252)); c.scaleBy(x: 3.6, y: 3.6)
+        drawHead(c, P2(0, 0), 0, true, false)
+        c.restoreGState()
+    }
+    save([c.makeImage()!], URL(fileURLWithPath: args[1]), gif: false)
+    exit(0)
+}
 let outDir = URL(fileURLWithPath: args[0])
 try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
 let only = Set(args.dropFirst(2))
