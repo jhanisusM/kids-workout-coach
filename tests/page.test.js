@@ -13,7 +13,7 @@ const HTML = fs.readFileSync(path.join(DOCS, 'index.html'), 'utf8');
 
 test('the security headers match the adult app', () => {
   const csp = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(HTML)[1];
-  assert.strictEqual(csp, "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'none'");
+  assert.strictEqual(csp, "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
   assert.match(HTML, /<meta name="referrer" content="strict-origin-when-cross-origin">/);
 });
 
@@ -38,7 +38,7 @@ test('the page has the hosts the session screens and the level picker need', () 
   assert.match(HTML, /<body data-session="idle">/);
 });
 
-test('every demo link the app can show is an https YouTube watch link', () => {
+test('every move has its drawn demo GIF, and nothing else is left in moves/', () => {
   const KP = require(path.join(DOCS, 'program.js'));
-  KP.MOVES.forEach(m => assert.match(m.url, /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/, m.name));
+  assert.deepStrictEqual(fs.readdirSync(path.join(DOCS, 'moves')).sort(), KP.MOVES.map(m => m.id + '.gif').sort());
 });

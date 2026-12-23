@@ -28,7 +28,7 @@ water break between rounds), and 4 cool-down moves, chosen to fit the
 story. Main moves come mostly from that theme's focus. Animal Parade keeps
 the mixed shape: 3 thigh moves, 2 posture moves, and 1 play move. Each
 move shows a themed name next to the real exercise name, and keeps its
-original demo video.
+drawn demo.
 
 Starter runs about 16 to 18 minutes, Stronger about 17 to 21, Superhero
 about 19 to 24, at every theme.
@@ -36,7 +36,7 @@ about 19 to 24, at every theme.
 Levels: Starter has no jumps and uses Sit-to-Stand. Frog Jumps start at
 Stronger. Star Jumps are Superhero only. Wall Sit holds 10, 20, or 30
 seconds. Move up with Advance after 6 logged sessions; moving back is always
-allowed.
+allowed. A session is logged when at least half its moves are done.
 
 ## How it runs
 
@@ -47,9 +47,13 @@ allowed.
   always on screen, with a big main button above the fold on phones.
 - A reload picks up the same move and time. Finishing shows "Workout
   complete" and puts a star on today in the week view.
-- One demo video at a time, never autoplaying, from YouTube's
-  privacy-enhanced domain. Round 2 shows no video.
+- Each move shows a looping cartoon GIF from `docs/moves/` (also during
+  rest, for the move up next). Nothing loads from outside the site. Redraw
+  with `swift scripts/draw-moves.swift docs/moves` on a Mac.
 - The screen stays awake during a session where the browser supports it.
+
+The look is a bright playground: bouncy buttons, a drawn demo, and confetti
+at the finish. Animations stop when the device asks for reduced motion.
 
 ## Safety
 
@@ -72,6 +76,11 @@ browser under `kids-coach-v1`, and an active session under
 `kwc-guided-session-v1` until it ends. Saves from earlier versions load
 with their progress kept. If the browser refuses to save, the page says so
 and the workout still runs.
+
+## iPhone app
+
+`ios/` is a native app that runs the same workout code. See `ios/README.md`.
+Audit notes are in `AUDIT.md`.
 
 ## Files
 

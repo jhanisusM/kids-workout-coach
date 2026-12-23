@@ -36,7 +36,7 @@ test('every earlier save loads with no notice and keeps level, sessions, days, a
 
 test('checklist-era fields are dropped quietly', () => {
   const r = App.loadStoreFromRaw(JSON.stringify(OLD['kids-new-moves']));
-  assert.deepStrictEqual(Object.keys(r.state).sort(), ['completions', 'history', 'lastTheme', 'level', 'levelSessions', 'unlockedLevel', 'version']);
+  assert.deepStrictEqual(Object.keys(r.state).sort(), ['completions', 'history', 'lastMoves', 'lastTheme', 'level', 'levelSessions', 'unlockedLevel', 'version']);
   assert.strictEqual(r.state.lastTheme, 'animal-parade');
   assert.strictEqual(r.changed, true);
 });
@@ -129,4 +129,25 @@ test('the last picked theme is kept, and an unknown or missing value becomes Ani
   }));
   assert.strictEqual(unknown.notice, null);
   assert.strictEqual(unknown.state.lastTheme, KP.DEFAULT_THEME);
+});
+
+test('less than half done earns no star or level credit', () => {
+  const s = App.defaultStore();
+  assert.strictEqual(App.logFinished(s, { completed: 9, total: 20 }, new Date(2026, 10, 10)).logged, false);
+  assert.strictEqual(App.logFinished(s, { completed: 10, total: 20 }, new Date(2026, 10, 10), ['bird-dog']).logged, true);
+  assert.deepStrictEqual(s.lastMoves, ['bird-dog']);
+});
+
+test('a workout abandoned hours ago is dropped, a recent one is kept', () => {
+  const storage = memoryStorage({ [App.SESSION_KEY]: JSON.stringify({ startedAt: 1000 }) });
+  assert.strictEqual(App.dropStaleSession(storage, 2000), false);
+  assert.strictEqual(App.dropStaleSession(storage, 1000 + App.STALE_SESSION_MS), true);
+  assert.strictEqual(storage.getItem(App.SESSION_KEY), null);
+});
+
+test('the next workout avoids the last one where a slot has another choice', () => {
+  const first = KP.buildSession({ level: 2, theme: 'animal-parade', rand: KP.seeded(1) });
+  const used = App.moveIds(first.slots);
+  const next = App.moveIds(KP.buildSession({ level: 2, theme: 'animal-parade', rand: KP.seeded(1), avoid: used }).slots);
+  assert.ok(next.slice(0, 2).every(id => used.indexOf(id) === -1), next.join());
 });
