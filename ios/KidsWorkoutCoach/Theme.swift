@@ -1,31 +1,36 @@
 import SwiftUI
 
-/// Colors from docs/styles.css, so the app and the site look like one product.
+/// Colors from docs/styles.css, so the app and the site look like one product:
+/// one bright daytime playground look.
 enum Theme {
-    static let accent = Color(light: 0x6D28D9, dark: 0xA78BFA)
-    /// Text on an accent fill. Dark text in dark mode, like the site's
-    /// buttons: white on the light violet is too faint to read.
-    static let onAccent = Color(light: 0xFFFFFF, dark: 0x0B0B0F)
-    static let accentSoft = Color(light: 0xEDE9FE, dark: 0x23202E)
-    static let ink = Color(light: 0x1E1B4B, dark: 0xF1F5F9)
-    static let muted = Color(light: 0x5B6478, dark: 0xA5ADCF)
-    static let card = Color(light: 0xFFFFFF, dark: 0x17171D)
-    static let line = Color(light: 0xDDD6FE, dark: 0x2B2B35)
-    static let caution = Color(light: 0xBE123C, dark: 0xFB7185)
-    static let cautionSoft = Color(light: 0xFFF1F2, dark: 0x2B1A20)
-    static let today = Color(light: 0x1D4ED8, dark: 0x93A5FB)
+    static let accent = Color(hex: 0x7C3AED)
+    static let onAccent = Color.white
+    static let accentSoft = Color(hex: 0xEDE9FE)
+    static let ink = Color(hex: 0x2B1D4F)
+    static let muted = Color(hex: 0x5D5480)
+    static let card = Color.white
+    static let line = Color(hex: 0xFFD86B)
+    static let caution = Color(hex: 0xC2281F)
+    static let cautionSoft = Color(hex: 0xFEE2E2)
+    static let today = Color(hex: 0x0E7C7B)
+    static let go = Color(hex: 0x15803D)
 
-    static let background = Color(light: 0xEEF2FF, dark: 0x0B0B0F)
+    static let background = LinearGradient(
+        colors: [Color(hex: 0x9FDCFF), Color(hex: 0xD9F2FF), Color(hex: 0xFFF6D8)],
+        startPoint: .top, endPoint: .bottom)
+
+    /// One per adventure, in the order the themes are listed.
+    static let adventures: [(emoji: String, color: Color)] = [
+        ("🐒", Color(hex: 0xDCFCE7)), ("🦸", Color(hex: 0xFEE2E2)), ("🚀", Color(hex: 0xE0E7FF)),
+        ("🦁", Color(hex: 0xFFEDD5)), ("🐙", Color(hex: 0xCFFAFE)), ("🎈", Color(hex: 0xFEF9C3)),
+    ]
 }
 
 extension Color {
-    init(light: UInt32, dark: UInt32) {
-        self.init(uiColor: UIColor { traits in
-            let hex = traits.userInterfaceStyle == .dark ? dark : light
-            return UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255,
-                           green: CGFloat((hex >> 8) & 0xFF) / 255,
-                           blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
-        })
+    init(hex: UInt32) {
+        self.init(.sRGB, red: Double((hex >> 16) & 0xFF) / 255,
+                  green: Double((hex >> 8) & 0xFF) / 255,
+                  blue: Double(hex & 0xFF) / 255)
     }
 }
 
@@ -34,9 +39,11 @@ struct CardStyle: ViewModifier {
         content
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.line))
-            .shadow(color: Theme.accent.opacity(0.12), radius: 16, y: 8)
+            .background {
+                RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card)
+                    .shadow(color: Theme.ink.opacity(0.12), radius: 0, y: 8)
+            }
+            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Theme.line, lineWidth: 2))
     }
 }
 
@@ -44,15 +51,29 @@ extension View {
     func card() -> some View { modifier(CardStyle()) }
 }
 
+/// Squishes down onto its own shadow when pressed.
+struct Squish: ViewModifier {
+    let pressed: Bool
+    let fill: Color
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    func body(content: Content) -> some View {
+        content
+            .background { Capsule().fill(fill).shadow(color: Theme.ink.opacity(0.28), radius: 0, y: pressed ? 1 : 6) }
+            .offset(y: pressed ? 5 : 0)
+            .animation(still ? nil : .spring(response: 0.2, dampingFraction: 0.5), value: pressed)
+    }
+}
+
 struct PrimaryButtonStyle: ButtonStyle {
+    var tint: Color = Theme.accent
     var tall = true
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.title3.bold())
+            .font(.title2.bold())
             .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: .infinity, minHeight: tall ? 64 : 52)
-            .background(Theme.accent.opacity(configuration.isPressed ? 0.8 : 1),
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .modifier(Squish(pressed: configuration.isPressed, fill: tint))
     }
 }
 
@@ -63,8 +84,48 @@ struct SecondaryButtonStyle: ButtonStyle {
             .font(.body.weight(.semibold))
             .foregroundStyle(tint)
             .frame(maxWidth: .infinity, minHeight: 48)
-            .background(Theme.accentSoft.opacity(configuration.isPressed ? 0.7 : 1),
-                        in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .modifier(Squish(pressed: configuration.isPressed, fill: Theme.line))
+    }
+}
+
+/// Grows and shrinks forever, unless the phone asks for less motion.
+struct Pulse: ViewModifier {
+    var scale: CGFloat = 1.08
+    var seconds: Double = 0.7
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var big = false
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(big ? scale : 1)
+            .onAppear {
+                guard !still else { return }
+                withAnimation(.easeInOut(duration: seconds).repeatForever(autoreverses: true)) { big = true }
+            }
+    }
+}
+
+struct Confetti: View {
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var fallen = false
+    private static let colors: [Color] = [.orange, .yellow, .green, .cyan, .purple, .pink]
+
+    var body: some View {
+        GeometryReader { space in
+            ForEach(0..<60, id: \.self) { i in
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(Self.colors[i % Self.colors.count])
+                    .frame(width: 10, height: 16)
+                    .rotationEffect(.degrees(fallen ? Double(i * 97 % 720) : 0))
+                    .position(x: space.size.width * CGFloat(i * 37 % 100) / 100,
+                              y: fallen ? space.size.height + 30 : -30)
+                    .animation(.linear(duration: 2.4 + Double(i % 5) * 0.3).delay(Double(i % 12) * 0.1), value: fallen)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear { fallen = !still }
+        .opacity(still ? 0 : 1)
     }
 }
 

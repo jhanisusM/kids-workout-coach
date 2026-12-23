@@ -59,7 +59,7 @@ var Bridge = (function (root) {
   function slotView(s) {
     if (!s) return null;
     return { id: s.id, name: s.name, phase: s.phase, label: s.dose.label, timed: s.dose.kind === 'time',
-      perSide: s.dose.perSide, seconds: s.dose.seconds || 0, note: s.note, caution: s.caution, demoUrl: s.demoUrl };
+      perSide: s.dose.perSide, seconds: s.dose.seconds || 0, note: s.note, caution: s.caution };
   }
 
   return {

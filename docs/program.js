@@ -706,7 +706,7 @@
       equipment: ['bodyweight'],
       dose: { kind: dose.kind, reps: dose.reps, seconds: dose.seconds, label: dose.label, perSide: dose.perSide === true },
       workSec: dose.workSec,
-      demoUrl: move.url,
+      demoUrl: '', /* drawn GIF instead: moves/<id>.gif, shown by app.js */
       note: move.cue || move.description,
       caution: move.caution || '',
     }, extra || {});

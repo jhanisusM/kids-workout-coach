@@ -315,6 +315,39 @@
       $('calProgress').textContent = count === 1 ? '1 day trained this week' : count + ' days trained this week';
     }
 
+    /* The drawn demo for the current move, or the up-next one during rest.
+     * The shared screens have no slot for it, so it goes in above the note. */
+    const demoImage = doc.createElement('img');
+    demoImage.className = 'move-demo';
+    demoImage.setAttribute('data-testid', 'move-demo');
+    demoImage.hidden = true;
+    function showMove() {
+      const engine = screens.engine();
+      const status = engine.getState().status;
+      const slot = status === 'idle' || status === 'finished' ? null
+        : engine.mode() === 'rest' ? engine.next() : engine.current();
+      /* Writing hidden unchanged would still count as a mutation and loop the observer. */
+      if (demoImage.hidden !== !slot) demoImage.hidden = !slot;
+      const src = slot ? 'moves/' + slot.id.replace(/-r\d$/, '') + '.gif' : '';
+      if (!slot || demoImage.getAttribute('src') === src) return;
+      demoImage.setAttribute('src', src);
+      demoImage.setAttribute('alt', 'Cartoon demo: ' + slot.name);
+    }
+
+    function celebrate() {
+      const colors = ['#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7', '#ec4899'];
+      for (let i = 0; i < 60; i++) {
+        const bit = doc.createElement('span');
+        bit.className = 'confetti';
+        bit.setAttribute('aria-hidden', 'true');
+        bit.style.left = Math.random() * 100 + 'vw';
+        bit.style.background = colors[i % colors.length];
+        bit.style.animationDelay = Math.random() * 1.2 + 's';
+        bit.addEventListener('animationend', () => bit.remove());
+        doc.body.appendChild(bit);
+      }
+    }
+
     dropStaleSession(storage, Date.now());
     const screens = root.SessionScreens.mount({
       root: $('session'),
@@ -329,8 +362,14 @@
         if (result.logged) save();
         renderLevels();
         renderCalendar();
+        celebrate();
       },
     });
+
+    const note = $('session').querySelector('[data-testid="exercise-note"]');
+    note.parentNode.insertBefore(demoImage, note);
+    new root.MutationObserver(showMove).observe($('session'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-status', 'data-mode', 'hidden'] });
+    showMove();
 
     function renderThemes() {
       const grid = $('themeGrid');

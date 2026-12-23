@@ -13,13 +13,16 @@ struct RunView: View {
 
     private var finish: some View {
         VStack(spacing: 16) {
-            Text("★").font(.system(size: 120)).foregroundStyle(.orange)
+            Text("🏆").font(.system(size: 120)).modifier(Pulse(scale: 1.15, seconds: 0.5))
+                .accessibilityHidden(true)
             Text("Workout complete").font(.largeTitle.bold())
             Text("\(snapshot.completed) of \(snapshot.slots.count) moves done")
             Text("Total time \(Clock.countdown(snapshot.elapsedMs))").foregroundStyle(Theme.muted)
             Button("Done") { core.act("finishDone") }.buttonStyle(PrimaryButtonStyle())
         }
         .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(Confetti().ignoresSafeArea())
     }
 
     private var run: some View {
@@ -33,19 +36,29 @@ struct RunView: View {
                 }
                 .font(.subheadline).foregroundStyle(Theme.muted)
                 ProgressView(value: Double(snapshot.finishedCount), total: Double(max(snapshot.slots.count, 1)))
+                    .tint(.orange)
+                    .scaleEffect(y: 3)
+                    .animation(.spring(response: 0.5, dampingFraction: 0.6), value: snapshot.finishedCount)
 
                 Text(snapshot.isResting ? snapshot.restLabel : shown?.name ?? "")
-                    .font(.title.bold()).multilineTextAlignment(.center).foregroundStyle(Theme.ink)
+                    .font(.title.weight(.heavy)).multilineTextAlignment(.center).foregroundStyle(Theme.accent)
                     .accessibilityIdentifier("run-title")
                 Text(snapshot.isResting ? "Up next: \(shown?.name ?? "") · \(shown?.label ?? "")" : shown?.label ?? "")
-                    .font(.headline).multilineTextAlignment(.center).foregroundStyle(Theme.accent)
+                    .font(.headline).multilineTextAlignment(.center)
                 if snapshot.isResting || shown?.timed == true {
                     Text(Clock.countdown(snapshot.remainingMs ?? 0))
-                        .font(.system(size: 88, weight: .heavy, design: .rounded)).monospacedDigit()
+                        .font(.system(size: 72, weight: .heavy, design: .rounded)).monospacedDigit()
+                        .padding(.horizontal, 24)
+                        .background(Color(hex: snapshot.isResting ? 0xCCFBF1 : 0xFEF3C7), in: Capsule())
+                        .modifier(Pulse(scale: 1.05, seconds: snapshot.isResting ? 1.5 : 0.5))
                 }
                 if snapshot.isPaused { Text("Paused").font(.headline).foregroundStyle(Theme.caution) }
 
                 controls
+
+                if let slot = shown {
+                    DemoView(moveID: slot.moveID, title: slot.name).id(slot.moveID)
+                }
 
                 if !snapshot.isResting, let slot = shown {
                     Text(slot.note).multilineTextAlignment(.center)
@@ -53,9 +66,6 @@ struct RunView: View {
                         Text(slot.caution).font(.footnote).foregroundStyle(Theme.caution)
                             .padding(10).background(Theme.cautionSoft, in: RoundedRectangle(cornerRadius: 10))
                     }
-                }
-                if let slot = shown, let video = slot.videoID {
-                    DemoVideoView(videoID: video, title: slot.name).id(video)
                 }
             }
             .padding(16)
@@ -73,7 +83,7 @@ struct RunView: View {
             Button("Skip rest") { core.act("skipRest") }.buttonStyle(PrimaryButtonStyle())
         } else {
             Button("Done") { core.act("done") }
-                .buttonStyle(PrimaryButtonStyle())
+                .buttonStyle(PrimaryButtonStyle(tint: Theme.go))
                 .accessibilityIdentifier("btn-done")
         }
         HStack(spacing: 8) {

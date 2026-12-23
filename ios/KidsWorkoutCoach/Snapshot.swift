@@ -66,12 +66,7 @@ struct Slot: Decodable, Equatable, Identifiable {
     var seconds: Int
     var note: String
     var caution: String
-    var demoUrl: String
 
-    /// The YouTube id of the demo, or nil when this slot shows none.
-    var videoID: String? {
-        guard let id = URLComponents(string: demoUrl)?.queryItems?.first(where: { $0.name == "v" })?.value,
-              id.range(of: "^[A-Za-z0-9_-]{11}$", options: .regularExpression) != nil else { return nil }
-        return id
-    }
+    /// The move this slot shows, without the round suffix: names moves/<id>.gif.
+    var moveID: String { id.replacingOccurrences(of: #"-r\d$"#, with: "", options: .regularExpression) }
 }

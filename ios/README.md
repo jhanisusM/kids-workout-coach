@@ -14,5 +14,4 @@ TestFlight: `bash ios/scripts/build-for-transporter.sh TEAM_ID`, then drag
 `ios/build/KidsWorkoutCoach.ipa` into Transporter. Bundle id
 `io.github.jhanisusm.KidsWorkoutCoach`.
 
-The App Store "Kids" category does not allow YouTube embeds without care:
-list it under Health & Fitness, or replace the videos first.
+Demos are the GIFs in `docs/moves/`, bundled into the app.

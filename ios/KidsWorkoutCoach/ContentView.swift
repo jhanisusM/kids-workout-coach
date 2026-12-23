@@ -22,6 +22,10 @@ struct ContentView: View {
                 Text(core.loadError ?? "Loading").padding()
             }
         }
+        .fontDesign(.rounded)
+        .foregroundStyle(Theme.ink)
+        .tint(Theme.accent)
+        .preferredColorScheme(.light)
         .onReceive(clock) { _ in
             guard let s = core.snapshot, !s.isIdle, !s.isFinished else { return }
             core.act("tick")

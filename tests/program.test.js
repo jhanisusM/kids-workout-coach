@@ -130,13 +130,8 @@ test('every move in exercises-kids.json is in the app with its exact URL', () =>
   });
 });
 
-test('demos sit on round 1 and warm-up/cool-down only; every demo is a real https YouTube link', () => {
-  each(plan => {
-    plan.slots.forEach(s => {
-      if (/-r2$/.test(s.id)) assert.strictEqual(s.demoUrl, '');
-      else if (s.demoUrl) assert.ok(SE.embedUrl(s.demoUrl).indexOf('https://www.youtube-nocookie.com/embed/') === 0, s.demoUrl);
-    });
-  });
+test('no session slot links to a video; the demo is the move GIF', () => {
+  each(plan => plan.slots.forEach(s => assert.strictEqual(s.demoUrl, '')));
 });
 
 test('rest: main rest by level, a water break after round 1, no rest after the last move', () => {
@@ -222,7 +217,6 @@ test('each theme builds a recognizable session whose main moves match its body f
         assert.ok(flav, themeId + ' missing line for ' + move.id);
         assert.strictEqual(s.name, flav.name + ' (' + move.name + ')');
         assert.ok(s.note.indexOf(flav.line) !== -1, s.note);
-        if (s.demoUrl) assert.strictEqual(s.demoUrl, move.url);
       });
     }, [themeId]);
   });

@@ -10,13 +10,15 @@ final class CoachCoreTests: XCTestCase {
         defaults.removePersistentDomain(forName: "tests")
     }
 
-    func testStartScreenHasThemesAndDemoLinks() throws {
+    func testStartScreenHasThemesAndEverySlotHasADemo() throws {
         let core = CoachCore(defaults: defaults)
         XCTAssertNil(core.loadError)
         let s = try XCTUnwrap(core.snapshot)
         XCTAssertEqual(s.status, "idle")
         XCTAssertEqual(s.themes.count, 6)
-        XCTAssertNotNil(s.slots.first?.videoID)
+        for slot in s.slots {
+            XCTAssertNotNil(DemoView.url(for: slot.moveID), slot.id)
+        }
     }
 
     func testAFullWorkoutEarnsAStarAndSkippingThroughDoesNot() throws {

@@ -11,7 +11,8 @@ struct StartView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                Text("Kids Workout").font(.largeTitle.bold()).foregroundStyle(Theme.ink)
+                Text("Kids Workout ⭐️").font(.largeTitle.weight(.heavy)).foregroundStyle(Theme.accent)
+                    .modifier(Pulse(scale: 1.04, seconds: 1.2))
                 if let notice = snapshot.notice {
                     Text(notice).font(.footnote).foregroundStyle(Theme.caution)
                 }
@@ -20,6 +21,7 @@ struct StartView: View {
                 Button("Start") { core.act("start") }
                     .buttonStyle(PrimaryButtonStyle())
                     .accessibilityIdentifier("btn-start")
+                    .modifier(Pulse(scale: 1.03))
                 HStack {
                     Text("About \(snapshot.minutes) minutes").foregroundStyle(Theme.muted)
                     Spacer()
@@ -36,19 +38,25 @@ struct StartView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Pick today's adventure").font(.headline)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                ForEach(snapshot.themes) { theme in
+                ForEach(Array(snapshot.themes.enumerated()), id: \.element.id) { index, theme in
                     let selected = theme.id == snapshot.theme
+                    let look = Theme.adventures[index % Theme.adventures.count]
                     Button { core.act("setTheme", theme.id) } label: {
                         VStack(spacing: 4) {
+                            Text(look.emoji).font(.largeTitle)
+                                .scaleEffect(selected ? 1.25 : 1)
+                                .animation(.spring(response: 0.3, dampingFraction: 0.4), value: selected)
+                                .accessibilityHidden(true)
                             Text(theme.name).font(.subheadline.bold())
                             Text(theme.focus).font(.caption2)
                         }
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(selected ? Theme.onAccent : Theme.ink)
-                        .frame(maxWidth: .infinity, minHeight: 64)
+                        .foregroundStyle(Theme.ink)
+                        .frame(maxWidth: .infinity, minHeight: 108)
                         .padding(.horizontal, 6)
-                        .background(selected ? Theme.accent : Theme.accentSoft,
-                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(look.color, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .stroke(selected ? Theme.accent : .clear, lineWidth: 4))
                     }
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
@@ -103,7 +111,7 @@ struct StartView: View {
             Text("For grown-ups").font(.headline)
             ForEach(snapshot.safety, id: \.self) { Text("• \($0)").font(.footnote) }
             Toggle("Read moves aloud", isOn: $voiceOn)
-            Text("Fun workout, not medical advice. No accounts, no tracking. Demo videos come from YouTube.")
+            Text("Fun workout, not medical advice. No accounts, no tracking.")
                 .font(.caption).foregroundStyle(Theme.muted)
         }
         .card()
